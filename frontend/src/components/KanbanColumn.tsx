@@ -11,6 +11,7 @@ type KanbanColumnProps = {
   onRename: (columnId: string, title: string) => void;
   onAddCard: (columnId: string, title: string, details: string) => void;
   onDeleteCard: (columnId: string, cardId: string) => void;
+  onContainerRef?: (columnId: string, node: HTMLElement | null) => void;
 };
 
 export const KanbanColumn = ({
@@ -19,12 +20,18 @@ export const KanbanColumn = ({
   onRename,
   onAddCard,
   onDeleteCard,
+  onContainerRef,
 }: KanbanColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
 
+  const handleContainerRef = (node: HTMLElement | null) => {
+    setNodeRef(node);
+    onContainerRef?.(column.id, node);
+  };
+
   return (
     <section
-      ref={setNodeRef}
+      ref={handleContainerRef}
       className={clsx(
         "flex min-h-[520px] flex-col rounded-3xl border border-[var(--stroke)] bg-[var(--surface-strong)] p-4 shadow-[var(--shadow)] transition",
         isOver && "ring-2 ring-[var(--accent-yellow)]"

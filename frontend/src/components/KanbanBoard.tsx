@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import {
+  type CollisionDetection,
   DndContext,
   DragOverlay,
   PointerSensor,
+  pointerWithin,
   useSensor,
   useSensors,
   closestCorners,
@@ -13,11 +15,31 @@ import {
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
+import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
-export const KanbanBoard = () => {
-  const [board, setBoard] = useState<BoardData>(() => initialData);
+type KanbanBoardProps = {
+  board: BoardData;
+  onBoardChange: (board: BoardData) => void;
+  isSaving?: boolean;
+  saveError?: string | null;
+};
+
+export const KanbanBoard = ({
+  board,
+  onBoardChange,
+  isSaving = false,
+  saveError = null,
+}: KanbanBoardProps) => {
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+
+  const collisionDetectionStrategy: CollisionDetection = (args) => {
+    const pointerCollisions = pointerWithin(args);
+    if (pointerCollisions.length > 0) {
+      return pointerCollisions;
+    }
+
+    return closestCorners(args);
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -27,65 +49,98 @@ export const KanbanBoard = () => {
 
   const cardsById = useMemo(() => board.cards, [board.cards]);
 
+  const findColumnIdForItem = (itemId: string | null | undefined): string | null => {
+    if (!itemId) {
+      return null;
+    }
+
+    for (const column of board.columns) {
+      if (column.id === itemId || column.cardIds.includes(itemId)) {
+        return column.id;
+      }
+    }
+
+    return null;
+  };
+
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
+    let overId = over?.id as string | undefined;
+
+    const activeColumnId = findColumnIdForItem(active.id as string);
+    const overColumnId = findColumnIdForItem(overId);
+
+    if (
+      activeColumnId &&
+      overColumnId &&
+      activeColumnId === overColumnId &&
+      event.collisions?.length
+    ) {
+      const alternateCollision = event.collisions.find((collision) => {
+        const collisionColumnId = findColumnIdForItem(collision.id as string);
+        return collisionColumnId !== null && collisionColumnId !== activeColumnId;
+      });
+
+      if (alternateCollision) {
+        overId = alternateCollision.id as string;
+      }
+    }
+
     setActiveCardId(null);
 
-    if (!over || active.id === over.id) {
+    if (!overId || active.id === overId) {
       return;
     }
 
-    setBoard((prev) => ({
-      ...prev,
-      columns: moveCard(prev.columns, active.id as string, over.id as string),
-    }));
+    onBoardChange({
+      ...board,
+      columns: moveCard(board.columns, active.id as string, overId),
+    });
   };
 
   const handleRenameColumn = (columnId: string, title: string) => {
-    setBoard((prev) => ({
-      ...prev,
-      columns: prev.columns.map((column) =>
+    onBoardChange({
+      ...board,
+      columns: board.columns.map((column) =>
         column.id === columnId ? { ...column, title } : column
       ),
-    }));
+    });
   };
 
   const handleAddCard = (columnId: string, title: string, details: string) => {
     const id = createId("card");
-    setBoard((prev) => ({
-      ...prev,
+    onBoardChange({
+      ...board,
       cards: {
-        ...prev.cards,
+        ...board.cards,
         [id]: { id, title, details: details || "No details yet." },
       },
-      columns: prev.columns.map((column) =>
+      columns: board.columns.map((column) =>
         column.id === columnId
           ? { ...column, cardIds: [...column.cardIds, id] }
           : column
       ),
-    }));
+    });
   };
 
   const handleDeleteCard = (columnId: string, cardId: string) => {
-    setBoard((prev) => {
-      return {
-        ...prev,
-        cards: Object.fromEntries(
-          Object.entries(prev.cards).filter(([id]) => id !== cardId)
-        ),
-        columns: prev.columns.map((column) =>
-          column.id === columnId
-            ? {
-                ...column,
-                cardIds: column.cardIds.filter((id) => id !== cardId),
-              }
-            : column
-        ),
-      };
+    onBoardChange({
+      ...board,
+      cards: Object.fromEntries(
+        Object.entries(board.cards).filter(([id]) => id !== cardId)
+      ),
+      columns: board.columns.map((column) =>
+        column.id === columnId
+          ? {
+              ...column,
+              cardIds: column.cardIds.filter((id) => id !== cardId),
+            }
+          : column
+      ),
     });
   };
 
@@ -113,11 +168,21 @@ export const KanbanBoard = () => {
             </div>
             <div className="rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-5 py-4">
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
-                Focus
+                Sync status
               </p>
-              <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
-                One board. Five columns. Zero clutter.
-              </p>
+              {saveError ? (
+                <p className="mt-2 text-sm font-semibold text-[var(--secondary-purple)]">
+                  Save failed. Retrying on next change.
+                </p>
+              ) : isSaving ? (
+                <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
+                  Saving changes...
+                </p>
+              ) : (
+                <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
+                  All changes saved.
+                </p>
+              )}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4">
@@ -135,7 +200,7 @@ export const KanbanBoard = () => {
 
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={collisionDetectionStrategy}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
