@@ -3,7 +3,7 @@
 ## Business Requirements
 
 This project is building a Project Management App. Key features:
-- A user can sign in
+- A user can sign in (dummy credentials or Google OAuth)
 - When signed in, the user sees a Kanban board representing their project
 - The Kanban board has fixed columns that can be renamed
 - The cards on the Kanban board can be moved with drag and drop, and edited
@@ -11,7 +11,7 @@ This project is building a Project Management App. Key features:
 
 ## Limitations
 
-For the MVP, there will only be a user sign in (hardcoded to 'user' and 'password') but the database will support multiple users for future.
+Authentication supports two methods: hardcoded dummy credentials (`user` / `password`) for local development, and Google OAuth login (when `GOOGLE_CLIENT_ID` is configured). Each user (dummy or Google) gets their own isolated board.
 
 For the MVP, there will only be 1 Kanban board per signed in user.
 
@@ -25,6 +25,7 @@ For the MVP, this will run locally (in a docker container)
 - Use "uv" as the package manager for python in the Docker container
 - Use OpenRouter for the AI calls. An OPENROUTER_API_KEY is in .env in the project root
 - Use `openai/gpt-oss-120b` as the model
+- Google OAuth uses Google Identity Services (GIS) credential flow. Optional `GOOGLE_CLIENT_ID` env var enables it; `google-auth` library verifies JWT tokens server-side
 - Use SQLLite local database for the database, creating a new db if it doesn't exist
 - Start and Stop server scripts for Mac, PC, Linux in scripts/
 

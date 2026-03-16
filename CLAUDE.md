@@ -91,11 +91,12 @@ The scripts build the Docker image `pm-mvp`, run it as `pm-mvp-container` on por
 
 ### Backend Structure
 
-All backend logic lives in `backend/app/main.py` (single-file FastAPI app):
-- Auth routes: `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
-- Board routes: `GET /api/board`, `PUT /api/board`
-- AI routes: `POST /api/ai/chat`, `POST /api/ai/test`
-- Static file serving of the built frontend
+Backend code lives in `backend/app/` across multiple modules:
+- `main.py` — FastAPI app setup, route wiring, static file serving
+- `auth.py` — authentication logic (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`)
+- `database.py` — SQLite setup and access (`GET /api/board`, `PUT /api/board`)
+- `ai.py` — OpenRouter integration (`POST /api/ai/chat`, `POST /api/ai/test`)
+- `models.py` — data models
 
 ### Data Flow
 

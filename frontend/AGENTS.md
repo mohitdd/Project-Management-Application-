@@ -17,19 +17,23 @@ This document describes the current state of the frontend app in `frontend/`.
 - Board mutations are persisted to backend with `PUT /api/board`.
 - User can:
   - Sign in with MVP credentials (`user` / `password`).
+  - Sign in with Google (when `GOOGLE_CLIENT_ID` is configured). The Google button and "or" divider appear automatically; hidden when not configured.
   - Log out and return to sign-in view.
   - Rename fixed columns.
   - Add cards to a column.
   - Remove cards.
   - Drag cards within and across columns.
-- There is no AI sidebar yet.
+- AI sidebar allows chat-driven board updates.
+- Google client ID is discovered via `NEXT_PUBLIC_GOOGLE_CLIENT_ID` env var (build-time) or `GET /api/auth/config` (runtime fallback for Docker).
 
 ## Key files
 
+- `src/types/google.d.ts`
+  - TypeScript declarations for Google Identity Services (`window.google.accounts.id`).
 - `src/app/layout.tsx`
-  - Global layout, metadata, and font configuration.
+  - Global layout, metadata, font configuration, and Google Identity Services script loading.
 - `src/app/page.tsx`
-  - Home route entry point; checks auth session, loads board data, and persists board updates.
+  - Home route entry point; checks auth session, loads board data, persists board updates, handles Google sign-in callback, and manages AI chat.
 - `src/app/globals.css`
   - Global styles and design tokens.
 - `src/components/KanbanBoard.tsx`
@@ -66,25 +70,28 @@ This document describes the current state of the frontend app in `frontend/`.
     - board renders five columns,
     - column rename,
     - add/remove card flow.
+- `src/components/AISidebar.tsx`
+  - Chat sidebar UI for AI-driven board updates.
+- `src/lib/api.ts`
+  - API URL helper supporting `NEXT_PUBLIC_API_BASE_URL` for cross-origin setups.
 - `src/app/page.test.tsx`
   - Verifies:
     - unauthenticated session shows sign-in,
-    - successful login triggers board loading flow.
+    - successful login triggers board loading flow,
+    - AI chat send/receive with board update,
+    - Google "or" divider shown when config returns a client ID,
+    - Google divider hidden when config returns null.
 - `tests/kanban.spec.ts`
   - E2E checks:
     - login shown before board,
     - board loads after login,
     - card add flow,
-    - drag card between columns,
-    - logout flow.
+    - AI chat-driven card move between columns,
+    - logout flow,
+    - AI chat send with board auto-refresh.
 
-## Constraints to preserve in upcoming integration
+## Constraints
 
-- Keep current UX and interaction model intact while adding backend persistence.
 - Preserve existing `data-testid` conventions used by tests.
-- Keep styles aligned to design tokens already used in `globals.css`.
+- Keep styles aligned to design tokens in `globals.css`.
 - Prefer minimal, incremental refactors over broad rewrites.
-
-## Near-term integration expectations
-
-- Add AI sidebar and structured update handling in later phase.
