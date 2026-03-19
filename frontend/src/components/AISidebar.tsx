@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent } from "react";
+import { type FormEvent } from "react";
+import clsx from "clsx";
 
 export type AIMessage = {
   role: "user" | "assistant";
@@ -16,14 +17,14 @@ type AISidebarProps = {
   error: string | null;
 };
 
-export const AISidebar = ({
+export function AISidebar({
   messages,
   inputValue,
   onInputChange,
   onSubmit,
   isSending,
   error,
-}: AISidebarProps) => {
+}: AISidebarProps) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!inputValue.trim() || isSending) {
@@ -53,12 +54,12 @@ export const AISidebar = ({
           messages.map((message, index) => (
             <article
               key={`${message.role}-${index}`}
-              className={[
+              className={clsx(
                 "max-w-[92%] rounded-2xl px-3 py-2 text-sm leading-6",
                 message.role === "user"
                   ? "self-end bg-[var(--primary-blue)] text-white"
-                  : "self-start border border-[var(--stroke)] bg-white text-[var(--navy-dark)]",
-              ].join(" ")}
+                  : "self-start border border-[var(--stroke)] bg-white text-[var(--navy-dark)]"
+              )}
             >
               {message.content}
             </article>
@@ -95,4 +96,4 @@ export const AISidebar = ({
       </form>
     </aside>
   );
-};
+}

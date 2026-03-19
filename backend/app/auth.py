@@ -46,5 +46,5 @@ def verify_google_id_token(credential: str) -> str:
         if not email or not idinfo.get("email_verified"):
             raise HTTPException(status_code=401, detail="Email not verified")
         return email
-    except ValueError:
-        raise HTTPException(status_code=401, detail="Invalid Google credential")
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Invalid Google credential") from exc

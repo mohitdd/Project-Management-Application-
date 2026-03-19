@@ -14,14 +14,14 @@ type KanbanColumnProps = {
   onContainerRef?: (columnId: string, node: HTMLElement | null) => void;
 };
 
-export const KanbanColumn = ({
+export function KanbanColumn({
   column,
   cards,
   onRename,
   onAddCard,
   onDeleteCard,
   onContainerRef,
-}: KanbanColumnProps) => {
+}: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
 
   const handleContainerRef = (node: HTMLElement | null) => {
@@ -75,4 +75,4 @@ export const KanbanColumn = ({
       />
     </section>
   );
-};
+}

@@ -42,8 +42,8 @@ def _call_openrouter(messages: list[dict[str, str]]) -> str:
 
     try:
         body = response.json()
-    except (ValueError, Exception):
-        raise HTTPException(status_code=503, detail="AI service unavailable: malformed response")
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="AI service unavailable: malformed response") from exc
 
     content = body.get("choices", [{}])[0].get("message", {}).get("content")
     if not isinstance(content, str):

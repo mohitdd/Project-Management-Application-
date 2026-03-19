@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   type CollisionDetection,
   DndContext,
@@ -24,12 +24,12 @@ type KanbanBoardProps = {
   saveError?: string | null;
 };
 
-export const KanbanBoard = ({
+export function KanbanBoard({
   board,
   onBoardChange,
   isSaving = false,
   saveError = null,
-}: KanbanBoardProps) => {
+}: KanbanBoardProps) {
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
 
   const collisionDetectionStrategy: CollisionDetection = (args) => {
@@ -46,8 +46,6 @@ export const KanbanBoard = ({
       activationConstraint: { distance: 6 },
     })
   );
-
-  const cardsById = useMemo(() => board.cards, [board.cards]);
 
   const findColumnIdForItem = (itemId: string | null | undefined): string | null => {
     if (!itemId) {
@@ -144,7 +142,7 @@ export const KanbanBoard = ({
     });
   };
 
-  const activeCard = activeCardId ? cardsById[activeCardId] : null;
+  const activeCard = activeCardId ? board.cards[activeCardId] : null;
 
   return (
     <div className="relative overflow-hidden">
@@ -170,17 +168,14 @@ export const KanbanBoard = ({
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
                 Sync status
               </p>
-              {saveError ? (
+              {saveError && (
                 <p className="mt-2 text-sm font-semibold text-[var(--secondary-purple)]">
                   Save failed. Retrying on next change.
                 </p>
-              ) : isSaving ? (
+              )}
+              {!saveError && (
                 <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
-                  Saving changes...
-                </p>
-              ) : (
-                <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
-                  All changes saved.
+                  {isSaving ? "Saving changes..." : "All changes saved."}
                 </p>
               )}
             </div>
@@ -227,4 +222,4 @@ export const KanbanBoard = ({
       </main>
     </div>
   );
-};
+}
